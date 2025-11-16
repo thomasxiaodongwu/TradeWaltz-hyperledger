@@ -1,0 +1,168 @@
+# configtx.yaml
+
+Organizations:
+
+  - &OrdererOrg
+    Name: OrdererOrg
+    ID: OrdererMSP
+    MSPDir: crypto-config/ordererOrganizations/tradewaltz.co.jp/msp
+    Policies:
+      Readers: { Type: Signature, Rule: "ANY Readers" }
+      Writers: { Type: Signature, Rule: "ANY Writers" }
+      Admins:  { Type: Signature, Rule: "MAJORITY Admins" }
+
+  - &ExporterOrg
+    Name: ExporterOrg
+    ID: ExporterMSP
+    MSPDir: crypto-config/peerOrganizations/exporter.tradewaltz.co.jp/msp
+    AnchorPeers:
+      - Host: peer0.exporter.tradewaltz.co.jp
+        Port: 7051
+
+  - &ImporterOrg
+    Name: ImporterOrg
+    ID: ImporterMSP
+    MSPDir: crypto-config/peerOrganizations/importer.tradewaltz.co.jp/msp
+    AnchorPeers:
+      - Host: peer0.importer.tradewaltz.co.jp
+        Port: 8051
+
+  - &BankOrg
+    Name: BankOrg
+    ID: BankMSP
+    MSPDir: crypto-config/peerOrganizations/bank.tradewaltz.co.jp/msp
+    AnchorPeers:
+      - Host: peer0.bank.tradewaltz.co.jp
+        Port: 9051
+
+  - &ShippingOrg
+    Name: ShippingOrg
+    ID: ShippingMSP
+    MSPDir: crypto-config/peerOrganizations/shipping.tradewaltz.co.jp/msp
+    AnchorPeers:
+      - Host: peer0.shipping.tradewaltz.co.jp
+        Port: 10051
+
+  - &CustomsOrg
+    Name: CustomsOrg
+    ID: CustomsMSP
+    MSPDir: crypto-config/peerOrganizations/customs.tradewaltz.co.jp/msp
+    AnchorPeers:
+      - Host: peer0.customs.tradewaltz.co.jp
+        Port: 11051
+
+  - &AuditorOrg
+    Name: AuditorOrg
+    ID: AuditorMSP
+    MSPDir: crypto-config/peerOrganizations/auditor.tradewaltz.co.jp/msp
+    AnchorPeers:
+      - Host: peer0.auditor.tradewaltz.co.jp
+        Port: 12051
+
+
+###############################################################################
+# Orderer 配置
+###############################################################################
+
+Orderer:
+  OrdererType: etcdraft
+  Addresses:
+    - orderer1.tradewaltz.co.jp:7050
+    - orderer2.tradewaltz.co.jp:8050
+    - orderer3.tradewaltz.co.jp:9050
+  EtcdRaft:
+    Consenters:
+      - Host: orderer1.tradewaltz.co.jp
+        Port: 7050
+        ClientTLSCert: crypto-config/ordererOrganizations/tradewaltz.co.jp/orderers/orderer1.tradewaltz.co.jp/tls/server.crt
+        ServerTLSCert: crypto-config/ordererOrganizations/tradewaltz.co.jp/orderers/orderer1.tradewaltz.co.jp/tls/server.crt
+      - Host: orderer2.tradewaltz.co.jp
+        Port: 8050
+        ClientTLSCert: crypto-config/ordererOrganizations/tradewaltz.co.jp/orderers/orderer2.tradewaltz.co.jp/tls/server.crt
+        ServerTLSCert: crypto-config/ordererOrganizations/tradewaltz.co.jp/orderers/orderer2.tradewaltz.co.jp/tls/server.crt
+      - Host: orderer3.tradewaltz.co.jp
+        Port: 9050
+        ClientTLSCert: crypto-config/ordererOrganizations/tradewaltz.co.jp/orderers/orderer3.tradewaltz.co.jp/tls/server.crt
+        ServerTLSCert: crypto-config/ordererOrganizations/tradewaltz.co.jp/orderers/orderer3.tradewaltz.co.jp/tls/server.crt
+  BatchTimeout: 2s
+  BatchSize:
+    MaxMessageCount: 20
+    AbsoluteMaxBytes: 99 MB
+    PreferredMaxBytes: 512 KB
+  Policies:
+    Readers: { Type: Signature, Rule: "ANY Readers" }
+    Writers: { Type: Signature, Rule: "ANY Writers" }
+    Admins:  { Type: Signature, Rule: "MAJORITY Admins" }
+
+###############################################################################
+# 联盟定义 (Consortium)
+###############################################################################
+
+Consortiums:
+  TradeWaltzConsortium:
+    Organizations:
+      - *ExporterOrg
+      - *ImporterOrg
+      - *BankOrg
+      - *ShippingOrg
+      - *CustomsOrg
+      - *AuditorOrg
+
+###############################################################################
+# 通道定义
+###############################################################################
+
+Profiles:
+  TradeWaltzGenesis:
+    Orderer:
+      <<: *Orderer
+    Consortiums:
+      TradeWaltzConsortium:
+        Organizations:
+          - *ExporterOrg
+          - *ImporterOrg
+          - *BankOrg
+          - *ShippingOrg
+          - *CustomsOrg
+          - *AuditorOrg
+    Policies:
+      Readers: { Type: Signature, Rule: "ANY Readers" }
+      Writers: { Type: Signature, Rule: "ANY Writers" }
+      Admins: { Type: Signature, Rule: "MAJORITY Admins" }
+
+  # 通道配置示例（贸易主流程）
+  ChannelTradeMain:
+    Consortium: TradeWaltzConsortium
+    Application:
+      Organizations:
+        - *ExporterOrg
+        - *ImporterOrg
+        - *BankOrg
+      Policies:
+        Readers: { Type: Signature, Rule: "ANY Readers" }
+        Writers: { Type: Signature, Rule: "ANY Writers" }
+        Admins:  { Type: Signature, Rule: "MAJORITY Admins" }
+
+  # 通道配置示例（运输与报关流程）
+  ChannelShippingCustoms:
+    Consortium: TradeWaltzConsortium
+    Application:
+      Organizations:
+        - *ExporterOrg
+        - *ShippingOrg
+        - *CustomsOrg
+      Policies:
+        Readers: { Type: Signature, Rule: "ANY Readers" }
+        Writers: { Type: Signature, Rule: "ANY Writers" }
+        Admins:  { Type: Signature, Rule: "MAJORITY Admins" }
+
+  # 审计通道
+  ChannelAuditor:
+    Consortium: TradeWaltzConsortium
+    Application:
+      Organizations:
+        - *AuditorOrg
+    Policies:
+      Readers: { Type: Signature, Rule: "ANY Readers" }
+      Writers: { Type: Signature, Rule: "ANY Writers" }
+      Admins:  { Type: Signature, Rule: "MAJORITY Admins" }

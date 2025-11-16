@@ -1,0 +1,57 @@
+# crypto-config.yaml
+OrdererOrgs:
+  - Name: OrdererOrg
+    Domain: tradewaltz.co.jp
+    Specs:
+      - Hostname: orderer1
+      - Hostname: orderer2
+      - Hostname: orderer3
+
+PeerOrgs:
+  - Name: ExporterOrg
+    Domain: exporter.tradewaltz.co.jp
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: ImporterOrg
+    Domain: importer.tradewaltz.co.jp
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: BankOrg
+    Domain: bank.tradewaltz.co.jp
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: ShippingOrg
+    Domain: shipping.tradewaltz.co.jp
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: CustomsOrg
+    Domain: customs.tradewaltz.co.jp
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: AuditorOrg
+    Domain: auditor.tradewaltz.co.jp
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
